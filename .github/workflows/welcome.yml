@@ -1,0 +1,36 @@
+name: Welcome
+on:
+  issues: {types: [opened]}
+  discussion: {types: [created]}
+permissions:
+  issues: write
+  discussions: write
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const actor = context.actor;
+            if (actor === 'the1obsidian' || actor.endsWith('[bot]')) return;
+            const body = [
+              `Thanks for stopping by, @${actor}! 👋`,
+              '',
+              'This is part of the Obsidian / aiArtist toolkit. While you are here:',
+              '- 🎬 YouTube: https://www.youtube.com/@1aiartist',
+              '- 💬 Discord (AI Unfiltered): https://discord.gg/YZTPCbgVPg',
+              '- 🎥 Obsidian AI Studio: https://happywon-studio.pages.dev',
+              '- 🛒 Shop: https://the1obsidian.github.io/obsidian-shop/',
+              '',
+              'Questions and ideas are welcome — a human reads these.'
+            ].join('\n');
+            if (context.eventName === 'issues') {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.payload.issue.number, body });
+            } else if (context.eventName === 'discussion') {
+              await github.graphql(
+                'mutation($id: ID!, $body: String!) { addDiscussionComment(input: {discussionId: $id, body: $body}) { comment { id } } }',
+                { id: context.payload.discussion.node_id, body });
+            }
